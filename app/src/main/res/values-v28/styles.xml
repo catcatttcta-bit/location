@@ -1,0 +1,5 @@
+<resources>
+    <style name="SectionHeading" parent="SectionHeadingBase">
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+</resources>

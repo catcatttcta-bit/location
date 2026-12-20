@@ -1,0 +1,19 @@
+<resources>
+    <color name="wallpaper_surface">#E1ECE5</color>
+    <color name="wallpaper_tile">#C7DECF</color>
+    <color name="wallpaper_title">#143727</color>
+    <color name="wallpaper_detail">#303D36</color>
+    <color name="wallpaper_status">#43574B</color>
+    <color name="widget_warning">#8C3B0F</color>
+    <color name="mono_surface">#E9EBEF</color>
+    <color name="mono_tile">#D5D8DF</color>
+    <color name="mono_title">#242831</color>
+    <color name="mono_detail">#383E4A</color>
+    <color name="mono_status">#475365</color>
+    <color name="terminal_surface">#0B120D</color>
+    <color name="terminal_tile">#182D20</color>
+    <color name="terminal_title">#69EE98</color>
+    <color name="terminal_detail">#B6EAC5</color>
+    <color name="terminal_status">#A2C9AD</color>
+    <color name="terminal_warning">#FFB573</color>
+</resources>

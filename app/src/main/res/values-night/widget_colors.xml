@@ -1,0 +1,13 @@
+<resources>
+    <color name="wallpaper_surface">#24392E</color>
+    <color name="wallpaper_tile">#365345</color>
+    <color name="wallpaper_title">#D0F5DA</color>
+    <color name="wallpaper_detail">#DEEBE1</color>
+    <color name="wallpaper_status">#BCD1C3</color>
+    <color name="widget_warning">#FFB573</color>
+    <color name="mono_surface">#282C34</color>
+    <color name="mono_tile">#393F4A</color>
+    <color name="mono_title">#F1F2F5</color>
+    <color name="mono_detail">#DFE3ED</color>
+    <color name="mono_status">#C5CEDD</color>
+</resources>

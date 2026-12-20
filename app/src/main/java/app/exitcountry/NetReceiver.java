@@ -6,7 +6,9 @@ import android.content.Intent;
 
 public class NetReceiver extends BroadcastReceiver {
     @Override
-    public void onReceive(Context c, Intent i) {
-        Sched.delayed(c, 3000);
+    public void onReceive(Context context, Intent intent) {
+        if (Sched.screenOn(context) && Sched.widgetIds(context).length > 0) {
+            ConnectionCheck.start(context, goAsync(), 1500);
+        }
     }
 }

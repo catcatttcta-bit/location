@@ -1,0 +1,5 @@
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="185"
+    android:fromXDelta="0dp"
+    android:toXDelta="2dp"
+    android:interpolator="@interpolator/widget_shake" />

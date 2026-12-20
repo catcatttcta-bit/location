@@ -2,16 +2,27 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <application android:label="@string/app_name" android:icon="@drawable/ic_launcher"
-        android:allowBackup="false" android:networkSecurityConfig="@xml/network_security">
-        <receiver android:name=".CountryWidget" android:exported="true">
+        android:supportsRtl="true" android:allowBackup="false" android:networkSecurityConfig="@xml/network_security">
+        <activity android:name=".SettingsActivity" android:exported="true" android:theme="@style/SettingsTheme">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <receiver android:name=".CountryWidget" android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
         </receiver>
         <receiver android:name=".NetReceiver" android:exported="false" />
-        <service android:name=".FetchJob" android:permission="android.permission.BIND_JOB_SERVICE"
-            android:exported="false" />
     </application>
 </manifest>

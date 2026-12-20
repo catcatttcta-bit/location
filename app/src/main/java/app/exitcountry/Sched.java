@@ -2,11 +2,11 @@ package app.exitcountry;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
-import android.app.job.JobInfo;
-import android.app.job.JobScheduler;
+import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
@@ -14,67 +14,72 @@ import android.os.Build;
 import android.os.PowerManager;
 import android.os.SystemClock;
 
-/** Планирование обновлений. Сеть слушаем через PendingIntent, работу делаем в JobService (а не в receiver). */
 final class Sched {
-    private static final int JOB_NOW = 1, JOB_PERIODIC = 2;
+    static final long TICK_MS = 60_000L;
+    private static final String NEXT_TICK = "next_tick";
+    private static final String EXACT = "exact_tick";
 
     private Sched() {}
 
-    private static JobInfo.Builder base(Context c, int id) {
-        return new JobInfo.Builder(id, new ComponentName(c, FetchJob.class))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);
+    static int[] widgetIds(Context c) {
+        return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, CountryWidget.class));
     }
 
-    /** Обновить как можно скорее. */
-    static void now(Context c) {
-        JobInfo.Builder b = base(c, JOB_NOW);
-        if (Build.VERSION.SDK_INT >= 31) b.setExpedited(true);
-        c.getSystemService(JobScheduler.class).schedule(b.build());
+    static boolean exactAvailable(Context c) {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+                || c.getSystemService(AlarmManager.class).canScheduleExactAlarms();
     }
 
-    /** Обновить через delay мс (даём VPN поднять маршруты). Не затираем уже ожидающую задачу. */
-    static void delayed(Context c, long delayMs) {
-        JobScheduler js = c.getSystemService(JobScheduler.class);
-        if (js.getPendingJob(JOB_NOW) != null) return;
-        js.schedule(base(c, JOB_NOW).setMinimumLatency(delayMs).setOverrideDeadline(delayMs + 8000).build());
+    static void ensureTick(Context c) {
+        SharedPreferences p = c.getSharedPreferences("schedule", Context.MODE_PRIVATE);
+        long remaining = p.getLong(NEXT_TICK, 0) - SystemClock.elapsedRealtime();
+        if (remaining <= 0 || remaining > TICK_MS || p.getBoolean(EXACT, false) != exactAvailable(c)) {
+            scheduleTick(c);
+        }
     }
 
-    static void periodic(Context c) {
-        JobScheduler js = c.getSystemService(JobScheduler.class);
-        if (js.getPendingJob(JOB_PERIODIC) != null) return;
-        js.schedule(base(c, JOB_PERIODIC).setPeriodic(15 * 60 * 1000L).build());
-    }
-
-    static final long TICK_MS = 60_000L;
-
-    private static PendingIntent tickIntent(Context c) {
-        return PendingIntent.getBroadcast(c, 2,
-                new Intent(c, CountryWidget.class).setAction(CountryWidget.ACTION_TICK),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    }
-
-    /** Следующий тик через минуту. JobScheduler чаще 15 мин не умеет, поэтому цепочка будильников. */
     static void scheduleTick(Context c) {
-        c.getSystemService(AlarmManager.class).setAndAllowWhileIdle(
-                AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + TICK_MS, tickIntent(c));
+        AlarmManager alarms = c.getSystemService(AlarmManager.class);
+        long next = SystemClock.elapsedRealtime() + TICK_MS;
+        boolean exact = exactAvailable(c);
+        if (exact) {
+            try {
+                alarms.setExact(AlarmManager.ELAPSED_REALTIME, next, tickIntent(c));
+            } catch (SecurityException revoked) {
+                exact = false;
+            }
+        }
+        if (!exact) alarms.set(AlarmManager.ELAPSED_REALTIME, next, tickIntent(c));
+        c.getSharedPreferences("schedule", Context.MODE_PRIVATE).edit()
+                .putLong(NEXT_TICK, next).putBoolean(EXACT, exact).apply();
     }
 
-    /** Экран выключен — не жжём батарею и трафик. */
     static boolean screenOn(Context c) {
         return c.getSystemService(PowerManager.class).isInteractive();
     }
 
-    static void cancelAll(Context c) {
-        c.getSystemService(JobScheduler.class).cancelAll();
+    static void cancel(Context c) {
         c.getSystemService(AlarmManager.class).cancel(tickIntent(c));
+        c.getSystemService(ConnectivityManager.class).unregisterNetworkCallback(networkIntent(c));
+        c.getSharedPreferences("schedule", Context.MODE_PRIVATE).edit().clear().apply();
     }
 
-    /** Сеть/VPN сменились → NetReceiver (работает, даже когда процесс не запущен). */
     static void listenNetwork(Context c) {
-        ConnectivityManager cm = c.getSystemService(ConnectivityManager.class);
-        PendingIntent pi = PendingIntent.getBroadcast(c, 1, new Intent(c, NetReceiver.class),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
-        cm.registerNetworkCallback(new NetworkRequest.Builder()
-                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), pi);
+        c.getSystemService(ConnectivityManager.class).registerNetworkCallback(new NetworkRequest.Builder()
+                .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build(), networkIntent(c));
+    }
+
+    private static PendingIntent tickIntent(Context c) {
+        // This also replaces the old wakeup alarm on an in-place upgrade.
+        return PendingIntent.getBroadcast(c, 2,
+                new Intent(c, CountryWidget.class).setAction(CountryWidget.ACTION_TICK),
+                PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static PendingIntent networkIntent(Context c) {
+        return PendingIntent.getBroadcast(c, 1, new Intent(c, NetReceiver.class),
+                PendingIntent.FLAG_MUTABLE);
     }
 }

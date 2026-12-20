@@ -6,8 +6,8 @@ android {
         applicationId 'app.exitcountry'
         minSdk 26
         targetSdk 34
-        versionCode = Integer.parseInt((project.findProperty('verCode') ?: '2').toString())
-        versionName '1.2'
+        versionCode = Integer.parseInt((project.findProperty('verCode') ?: '7').toString())
+        versionName '1.3'
     }
     signingConfigs {
         shared {
