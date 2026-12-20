@@ -1,8 +1,12 @@
 <resources>
-    <style name="SettingsTheme" parent="android:style/Theme.DeviceDefault.DayNight">
+    <bool name="settings_light_system_bars">true</bool>
+    <style name="SettingsThemeBase" parent="android:style/Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
+        <item name="android:statusBarColor">?android:attr/colorBackground</item>
+        <item name="android:windowLightStatusBar">@bool/settings_light_system_bars</item>
     </style>
+    <style name="SettingsTheme" parent="SettingsThemeBase" />
     <style name="SectionHeadingBase">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

@@ -1,0 +1,6 @@
+<resources>
+    <style name="SettingsTheme" parent="SettingsThemeBase">
+        <item name="android:navigationBarColor">?android:attr/colorBackground</item>
+        <item name="android:windowLightNavigationBar">@bool/settings_light_system_bars</item>
+    </style>
+</resources>

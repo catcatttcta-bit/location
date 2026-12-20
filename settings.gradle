@@ -1,4 +1,14 @@
-pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+pluginManagement {
+    repositories {
+        google()
+        if (System.getenv('GITHUB_ACTIONS') == 'true') {
+            // Shared runners can hit Maven Central's rate limit during a cold build.
+            maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
 dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 rootProject.name = "ExitCountryWidget"
 include ":app"
